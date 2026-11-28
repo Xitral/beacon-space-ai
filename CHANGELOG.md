@@ -2,6 +2,27 @@
 
 All notable project changes are documented here.
 
+## Unreleased - leakage fix and re-evaluation
+
+### Fixed
+
+- **Label leakage in horizon construction.** The 1d/2d/3d input was "closest CDM at least h days before TCA" and the label was the final CDM. When an event's last CDM was that far out, both were the same row (58%/43%/36% of high-risk events at 1d/2d/3d). Events that did not reach a horizon also fell back to a later CDM. The label is now the last pre-TCA CDM less than 1 day before TCA (ESA test protocol), inputs must be at least 1 day before TCA, and there is no fallback. `preprocess.assert_no_label_leakage` enforces this, and tests cover it.
+- **Incomplete risk ablation.** "Without risk" now removes every risk proxy (`src/features.py`), not just the `risk` column.
+
+### Added
+
+- `src/cv_eval.py`: primary 10 x 5 repeated stratified event-level CV with pooled out-of-fold metrics, Nadeau-Bengio corrected paired tests and Holm correction, ensemble-mean vs SD escalation, and a pre-registered improvement phase (CDM-history `hist_*` features, pooled-horizon model, class weighting with inner-CV tuning, combined escalation score).
+- ESA-protocol sensitivity run (-6 threshold, 2d inputs) on the training data.
+- `src/cv_posthoc.py`: post-hoc pooled-horizon model with scikit-learn's automatic early stopping disabled.
+- `src/cv_figures.py` and CV figures.
+- `src/legacy_protocol.py` (exact rebuild of the leaky construction plus a leak audit), the same CV run on it, and `src/leakage_impact.py` to measure the inflation.
+- `tools/md_to_tex.py` to regenerate `paper/main.tex` from `paper/main.md`.
+- An ensemble-mean escalation policy in `repeated_splits.py`.
+
+### Changed
+
+- Paper reframed around the leakage finding (new title). Contributions are the leak quantification, a leakage-free benchmark, the regression test, and an honest re-evaluation. README and docs were rewritten to match. The earlier ranking and uncertainty claims are withdrawn. The viewer's `sigma_proxy_km` is no longer part of the paper's claims.
+
 ## v0.3.0-rc1 - 2026-07-05
 
 Release-candidate status: pending local validation in `docs/release_validation_v0.3.0.md`.

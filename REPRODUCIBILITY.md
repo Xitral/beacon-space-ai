@@ -12,8 +12,10 @@ The v0.3.0 release-candidate scope includes:
 - horizon snapshot construction for `early`, `3d`, `2d`, and `1d`,
 - rare-event ranking and calibration baselines,
 - Bayesian logistic and bootstrap uncertainty experiments,
+- leakage-safe label and horizon definition (label CDM can never be the input),
+- primary repeated stratified k-fold evaluation with corrected paired tests (`src/cv_eval.py`),
 - repeated event-level split robustness,
-- current-risk feature ablation,
+- full risk-proxy feature ablation,
 - 3D visual analytics viewer export,
 - viewer validity guardrails,
 - screenshot/JSON/HTML export mode,
@@ -113,6 +115,11 @@ results/uncertainty_metrics.csv
 results/repeated_split_summary.csv
 results/repeated_split_escalation_summary.csv
 results/risk_ablation_summary.csv
+results/cv_summary.csv
+results/cv_comparisons.csv
+results/cv_esa_summary.csv
+figures/cv_pr_auc_by_horizon.png
+figures/cv_escalation_10pct.png
 figures/repeated_split_pr_auc.png
 figures/repeated_split_top5_recall.png
 figures/repeated_split_escalation_10pct.png
@@ -125,21 +132,27 @@ viewer/data/conjunction_events.json
 
 ## Expected published-result ranges
 
-The archived v0.2.2/v0.3.0 candidate findings should remain qualitatively consistent with these repeated-split results when run with the same data and full settings:
+The primary results come from `src/cv_eval.py` (10 x 5 repeated stratified event-level CV, pooled out-of-fold metrics) on the leakage-safe task definition. The label is the last CDM less than 1 day before TCA, and every input is at least 1 day before TCA. With the same data and full settings, expect pooled PR-AUC close to:
 
-| Horizon | Best learned PR-AUC | Current-risk PR-AUC |
-|---|---:|---:|
-| `1d` | about `0.806 +/- 0.091` | about `0.581 +/- 0.085` |
-| `2d` | about `0.630 +/- 0.106` | about `0.367 +/- 0.083` |
-| `3d` | about `0.493 +/- 0.090` | about `0.237 +/- 0.048` |
-| `early` | about `0.233 +/- 0.082` | about `0.109 +/- 0.031` |
+| Horizon | High-risk events | Current-risk PR-AUC | GB PR-AUC (mean over repeats) | GB without risk proxies |
+|---|---:|---:|---:|---:|
+| `1d` | 28 | `0.340` | about `0.43` | about `0.01` |
+| `2d` | 24 | `0.208` | about `0.40` | about `0.01` |
+| `3d` | 20 | `0.128` | about `0.28` | about `0.01` |
+| `early` | 28 | `0.049` | about `0.07` | about `0.01` |
 
-Small differences can occur from library versions, platform differences, and stochastic model training, but the main qualitative claims should remain stable:
+The qualitative findings that should reproduce:
 
-- learned models improve PR-AUC over direct current-risk ranking,
-- uncertainty escalation greatly outperforms random escalation,
-- current-risk escalation remains a strong comparator,
-- risk ablation shows current risk is central but not the only useful signal.
+- the GB-over-current-risk PR-AUC gap is positive but not significant after Nadeau-Bengio correction and Holm adjustment (`results/cv_comparisons.csv`),
+- removing all risk proxies leaves near-random ranking,
+- bootstrap-SD escalation does not beat ensemble-mean or current-risk escalation,
+- none of the pre-registered improvement variants beats the GB baseline.
+
+Versions up to `v0.3.0-rc1` reported a 1d PR-AUC of about `0.806`. Those numbers came from a horizon construction that leaked the label and are not valid.
+
+The single-split scripts (`train_models.py`, `calibrate_models.py`, `bayesian_logistic.py`, `uncertainty.py`) and the 70/15/15 repeated-holdout scripts (`repeated_splits.py`, `risk_ablation.py`) still run and feed the viewer. Their test splits contain only about 4 high-risk events, so the paper makes no claims from them.
+
+The primary CV takes about 90 minutes on 4 CPU cores. Use `python src/cv_eval.py --n-repeats 2 --skip-improvement` for a quick check.
 
 ## Viewer reproduction
 

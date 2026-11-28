@@ -26,11 +26,7 @@ The pipeline includes:
 
 ## Key result
 
-Across 20 repeated event-level train/validation/test splits, learned gradient boosting models improve rare-event PR-AUC over direct current-risk ranking at every evaluated horizon.
-
-At the top 10% escalation level, bootstrap uncertainty captures most high-risk events and performs far above random escalation. Current-risk escalation remains very strong, so the intended interpretation is complementary decision support rather than replacement of domain risk estimates.
-
-The current-risk feature ablation is designed to quantify whether learned-model gains come from combining the current `risk` feature with additional CDM/context features or from information available without the current risk estimate.
+Earlier results were inflated by label leakage: for many high-risk events, the horizon input CDM was the label CDM. On the leakage-safe task (10 x 5 repeated stratified CV, 20 to 28 high-risk events per horizon), gradient boosting has a higher mean PR-AUC than current-risk ranking (1d 0.43 vs 0.34), but no gap is significant after correction. Removing all risk proxies leaves near-random ranking, and bootstrap uncertainty does not beat ensemble-mean or current-risk escalation. See `paper/main.md`.
 
 ## Why it matters
 

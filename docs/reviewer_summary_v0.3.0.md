@@ -2,7 +2,7 @@
 
 ## One-sentence summary
 
-BEACON is a reproducible research artifact for trustworthy satellite conjunction triage that combines leakage-safe rare-event ML evaluation, uncertainty-aware human-review escalation, and an interactive 3D visual analytics viewer for research-only model-grounded inspection.
+BEACON is a reproducible research artifact that shows how label leakage inflates conjunction-triage results. On a leakage-safe evaluation, it finds no reliable improvement of gradient-boosted triage over the CDM's own risk estimate. It also includes an interactive 3D viewer for research-only inspection.
 
 ## Problem
 
@@ -16,23 +16,27 @@ BEACON emphasizes research-validity rather than operational deployment:
 2. Early-warning horizon snapshots at `early`, `3d`, `2d`, and `1d`.
 3. Comparison against direct current-risk ranking as a strong domain baseline.
 4. Probability calibration and rare-event ranking metrics.
-5. Bootstrap predictive uncertainty as a human-review escalation signal.
-6. Repeated event-level split robustness across 20 random seeds.
-7. Current-risk feature ablation to separate learned-model gains from direct use of the CDM risk feature.
-8. Interactive 3D visual analytics viewer with uncertainty proxies, data-validity guardrails, display-scale warnings, and exportable research snapshots.
+5. Bootstrap predictive uncertainty tested against ensemble-mean and current-risk escalation baselines.
+6. Leakage-safe horizons: the label CDM is the last CDM less than 1 day before TCA, every input is at least 1 day before TCA, and a test enforces it.
+7. Repeated stratified 10 x 5 event-level CV with pooled out-of-fold metrics and Nadeau-Bengio corrected tests.
+8. A full risk-proxy ablation (probability, miss vector, Mahalanobis distance, covariances).
+9. Interactive 3D visual analytics viewer with uncertainty proxies, data-validity guardrails, display-scale warnings, and exportable research snapshots.
 
 ## Core results
 
-Across 20 repeated event-level splits, learned models improve PR-AUC over direct current-risk ranking at every evaluated horizon:
+Earlier versions reported strong gains that came from label leakage. For many high-risk events, the "1d/2d/3d" input CDM was the label CDM itself. On the leakage-safe task, with 10 x 5 repeated stratified CV and pooled out-of-fold PR-AUC:
 
-| Horizon | Best learned PR-AUC | Current-risk PR-AUC |
-|---|---:|---:|
-| `1d` | `0.806 +/- 0.091` | `0.581 +/- 0.085` |
-| `2d` | `0.630 +/- 0.106` | `0.367 +/- 0.083` |
-| `3d` | `0.493 +/- 0.090` | `0.237 +/- 0.048` |
-| `early` | `0.233 +/- 0.082` | `0.109 +/- 0.031` |
+| Horizon | High-risk events | GB PR-AUC | Current-risk PR-AUC | Holm-corrected *p* |
+|---|---:|---:|---:|---:|
+| `1d` | 28 | `0.429` | `0.340` | `1.00` |
+| `2d` | 24 | `0.402` | `0.208` | `0.59` |
+| `3d` | 20 | `0.278` | `0.128` | `1.00` |
+| `early` | 28 | `0.069` | `0.049` | `1.00` |
 
-At the 10% human-review escalation level, uncertainty-based escalation captures far more high-risk events than random escalation and remains competitive with current-risk escalation. Current-risk escalation remains a strong comparator, so the result should be interpreted as complementary human-review support rather than replacement of domain risk estimates.
+- GB is directionally better than current risk, but no gap is significant after correction, and current risk has the higher ROC-AUC and top-10% recall.
+- With every risk proxy removed, GB falls to PR-AUC of about 0.01, so the learned signal is re-weighted risk information.
+- Bootstrap-SD escalation does not beat ensemble-mean or current-risk escalation. The paper no longer claims that uncertainty is a useful escalation signal.
+- Pre-registered improvements (CDM-history features, a pooled-horizon model, class weighting and tuning) did not help.
 
 ## Viewer contribution
 

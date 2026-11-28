@@ -58,9 +58,9 @@ BEACON combines leakage-safe rare-event ML evaluation, uncertainty-aware human-r
 
 The strongest supported claims are:
 
-- Learned models improve rare-event ranking over direct current-risk ranking across repeated event-level splits.
-- Bootstrap predictive uncertainty is useful as a human-review escalation signal and greatly outperforms random escalation.
-- Current-risk escalation remains a strong comparator; BEACON complements rather than replaces domain risk estimates.
+- After fixing label leakage, gradient boosting is directionally, but not significantly, better than current-risk ranking in PR-AUC, and current risk is better in ROC-AUC and top-10% recall.
+- Without risk proxies, learned models are close to random.
+- Bootstrap-SD escalation does not beat ensemble-mean or current-risk escalation.
 - The viewer supports research inspection by exposing horizon evolution, uncertainty proxies, geometry provenance, display scaling, and non-operational guardrails.
 
 ## Unsupported claims
@@ -73,6 +73,9 @@ The current artifact does not support claims that:
 - Viewer uncertainty volumes are physical covariance ellipsoids.
 - Display-scaled separations are true physical separations.
 - Machine learning replaces CDM current risk.
+- Learned models reliably outperform current-risk ranking (earlier figures came from label leakage).
+- Bootstrap uncertainty is a useful escalation signal beyond the mean prediction.
+- Non-risk CDM features carry independent predictive signal.
 
 ## Validation status
 

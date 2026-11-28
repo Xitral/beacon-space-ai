@@ -57,6 +57,49 @@ DEFAULT_STEPS = [
         "optional": False,
     },
     {
+        "name": "Run primary repeated stratified k-fold evaluation",
+        "script": "src/cv_eval.py",
+        "optional": False,
+    },
+    {
+        "name": "Run ESA-protocol sensitivity evaluation (-6 threshold, 2d inputs)",
+        "script": "src/cv_eval.py",
+        "args": ["--tag", "cv_esa", "--label-threshold", "-6", "--horizons", "2d"],
+        "optional": False,
+    },
+    {
+        "name": "Rebuild legacy (leaky) horizons and audit leak rates",
+        "script": "src/legacy_protocol.py",
+        "optional": False,
+    },
+    {
+        "name": "Run the same CV on the legacy (leaky) horizons",
+        "script": "src/cv_eval.py",
+        "args": [
+            "--input",
+            "data/processed/horizon_snapshots_legacy.parquet",
+            "--skip-improvement",
+            "--tag",
+            "cv_legacy",
+        ],
+        "optional": False,
+    },
+    {
+        "name": "Quantify leakage impact",
+        "script": "src/leakage_impact.py",
+        "optional": False,
+    },
+    {
+        "name": "Run post-hoc pooled-horizon check (no early stopping)",
+        "script": "src/cv_posthoc.py",
+        "optional": False,
+    },
+    {
+        "name": "Generate cross-validation figures",
+        "script": "src/cv_figures.py",
+        "optional": False,
+    },
+    {
         "name": "Generate figures and summary tables",
         "script": "src/make_figures.py",
         "optional": False,
@@ -122,6 +165,23 @@ FIGURE_EXPECTED_OUTPUTS = [
     "figures/uncertainty_positive_vs_negative.png",
     "figures/positive_escalation_rate.png",
     "figures/uncertainty_abstention_coverage.png",
+]
+
+CV_EXPECTED_OUTPUTS = [
+    "results/cv_summary.csv",
+    "results/cv_comparisons.csv",
+    "results/cv_repeat_metrics.csv",
+    "results/cv_fold_metrics.csv",
+    "results/cv_mean_sd.csv",
+    "results/cv_esa_summary.csv",
+    "results/cv_esa_comparisons.csv",
+    "results/cv_posthoc_summary.csv",
+    "results/leakage_audit.csv",
+    "results/leakage_impact.csv",
+    "results/cv_legacy_summary.csv",
+    "results/cv_posthoc_comparisons.csv",
+    "figures/cv_pr_auc_by_horizon.png",
+    "figures/cv_escalation_10pct.png",
 ]
 
 VIEWER_EXPECTED_OUTPUTS = [
@@ -301,7 +361,7 @@ def build_steps(args: argparse.Namespace) -> list[dict]:
         elif step_copy["script"] == "src/risk_ablation.py":
             step_copy["args"] = risk_ablation_args(args)
         else:
-            step_copy["args"] = []
+            step_copy["args"] = list(step.get("args", []))
 
         steps.append(step_copy)
 
@@ -321,6 +381,7 @@ def expected_outputs(args: argparse.Namespace) -> list[str]:
     if not args.skip_risk_ablation:
         outputs.extend(RISK_ABLATION_EXPECTED_OUTPUTS)
 
+    outputs.extend(CV_EXPECTED_OUTPUTS)
     outputs.extend(FIGURE_EXPECTED_OUTPUTS)
     outputs.extend(VIEWER_EXPECTED_OUTPUTS)
 

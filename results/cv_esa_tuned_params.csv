@@ -1,0 +1,9 @@
+horizon,tuned_params,n_folds
+2d,"{'class_weight': 'balanced', 'learning_rate': 0.03, 'max_leaf_nodes': 15}",2
+2d,"{'class_weight': 'balanced', 'learning_rate': 0.03, 'max_leaf_nodes': 31}",2
+2d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 15}",7
+2d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 31}",2
+2d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 15}",6
+2d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 31}",8
+2d,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 15}",12
+2d,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 31}",11

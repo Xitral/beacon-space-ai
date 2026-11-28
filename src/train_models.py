@@ -18,6 +18,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from features import is_history_feature
+
 
 warnings.filterwarnings("ignore")
 
@@ -46,6 +48,9 @@ EXCLUDE_COLUMNS = {
     "event_has_pre_tca_row",
     "selected_row_is_post_tca",
     "final_row_is_post_tca",
+    # Leakage-audit flags (legacy_protocol.py).
+    "input_is_label_row",
+    "label_eligible",
 }
 
 
@@ -168,11 +173,19 @@ def make_event_splits(df, random_state: int = 42):
     return df
 
 
-def get_feature_columns(df):
+def get_feature_columns(df, include_history: bool = False):
+    """Numeric CDM feature columns.
+
+    CDM-history (hist_*) trend features are excluded unless include_history is
+    True so that the fixed baseline feature set stays the single-CDM snapshot.
+    """
     feature_cols = []
 
     for col in df.columns:
         if col in EXCLUDE_COLUMNS or col == "split":
+            continue
+
+        if not include_history and is_history_feature(col):
             continue
 
         if pd.api.types.is_numeric_dtype(df[col]):

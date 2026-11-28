@@ -13,6 +13,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 
+from features import drop_risk_proxies, is_risk_proxy
 from train_models import (
     EARLY_HORIZONS,
     evaluate_predictions,
@@ -355,7 +356,11 @@ def main() -> None:
 
     feature_cols = get_feature_columns(df)
     df, feature_cols_with_risk = sanitize_features(df, feature_cols)
-    feature_cols_without_risk = [col for col in feature_cols_with_risk if col != "risk"]
+    # "Without risk" removes every risk proxy (probability, its bounds, miss
+    # vector, Mahalanobis distance, and all covariance terms), not just the
+    # `risk` column, so the model cannot reconstruct risk from its inputs.
+    feature_cols_without_risk = drop_risk_proxies(feature_cols_with_risk)
+    dropped = [col for col in feature_cols_with_risk if is_risk_proxy(col)]
 
     if "risk" not in feature_cols_with_risk:
         raise ValueError("Expected current CDM risk feature named 'risk' to be present.")
@@ -365,7 +370,8 @@ def main() -> None:
 
     print("\nRisk ablation feature sets:")
     print(f"- with current risk: {len(feature_cols_with_risk)} feature(s)")
-    print(f"- without current risk: {len(feature_cols_without_risk)} feature(s)")
+    print(f"- without risk proxies: {len(feature_cols_without_risk)} feature(s)")
+    print(f"- dropped risk proxies: {', '.join(dropped)}")
 
     split_seeds = [args.start_seed + i for i in range(args.n_splits)]
     jobs = build_horizon_jobs(df=df, split_seeds=split_seeds)
