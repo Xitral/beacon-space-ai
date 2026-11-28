@@ -40,3 +40,46 @@ def test_delta_rows_compare_expected_models() -> None:
     assert output["pr_auc_with_risk_minus_current_risk"] == pytest.approx(0.20)
     assert output["pr_auc_with_risk_minus_without_risk"] == pytest.approx(0.30)
     assert output["recall_top_5_with_risk_minus_without_risk"] == pytest.approx(0.35)
+
+
+def test_without_risk_drops_every_risk_proxy() -> None:
+    from features import drop_risk_proxies
+
+    columns = [
+        "risk",
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "miss_distance",
+        "mahalanobis_distance",
+        "relative_position_r",
+        "t_sigma_r",
+        "c_sigma_ndot",
+        "t_ct_r",
+        "c_cndot_tdot",
+        "t_crdot_n",
+        "c_position_covariance_det",
+        "hist_risk_delta",
+        "hist_sigma_c_r_ratio_to_first",
+        # Non-proxy features that must survive.
+        "relative_speed",
+        "relative_velocity_t",
+        "t_j2k_sma",
+        "c_cd_area_over_mass",
+        "c_obs_used",
+        "time_to_tca",
+        "hist_n_cdms",
+        "F10",
+    ]
+
+    kept = drop_risk_proxies(columns)
+
+    assert kept == [
+        "relative_speed",
+        "relative_velocity_t",
+        "t_j2k_sma",
+        "c_cd_area_over_mass",
+        "c_obs_used",
+        "time_to_tca",
+        "hist_n_cdms",
+        "F10",
+    ]

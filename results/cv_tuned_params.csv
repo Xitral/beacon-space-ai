@@ -1,0 +1,24 @@
+horizon,tuned_params,n_folds
+1d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 15}",10
+1d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 31}",9
+1d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 15}",17
+1d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 31}",13
+1d,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 31}",1
+2d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 15}",7
+2d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 31}",4
+2d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 15}",11
+2d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 31}",15
+2d,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 15}",9
+2d,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 31}",4
+3d,"{'class_weight': 'balanced', 'learning_rate': 0.03, 'max_leaf_nodes': 15}",3
+3d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 15}",7
+3d,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 31}",6
+3d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 15}",20
+3d,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 31}",14
+early,"{'class_weight': 'balanced', 'learning_rate': 0.03, 'max_leaf_nodes': 15}",2
+early,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 15}",8
+early,"{'class_weight': 'balanced', 'learning_rate': 0.1, 'max_leaf_nodes': 31}",11
+early,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 15}",6
+early,"{'class_weight': None, 'learning_rate': 0.03, 'max_leaf_nodes': 31}",6
+early,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 15}",5
+early,"{'class_weight': None, 'learning_rate': 0.1, 'max_leaf_nodes': 31}",12

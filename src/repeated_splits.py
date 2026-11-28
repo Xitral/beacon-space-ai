@@ -390,6 +390,18 @@ def run_horizon_job(
         )
 
         for fraction in ESCALATION_FRACTIONS:
+            # Mean-probability escalation: if SD escalation does no better than
+            # this, the "uncertainty" signal is just re-ranking by risk.
+            escalation_rows.append(
+                positive_escalation_row(
+                    split_seed,
+                    horizon,
+                    "bootstrap_mean_escalation",
+                    fraction,
+                    y_test,
+                    ensemble_mean_prob,
+                )
+            )
             escalation_rows.append(
                 positive_escalation_row(
                     split_seed,

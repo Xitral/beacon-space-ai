@@ -62,6 +62,11 @@ viewer/data/*.json
 !figures/repeated_split_escalation_10pct.png
 !figures/risk_ablation_pr_auc.png
 !figures/risk_ablation_top5_recall.png
+!figures/cv_pr_auc_by_horizon.png
+!figures/cv_escalation_10pct.png
+
+# Primary-evaluation result tables cited by the paper
+!results/cv_*.csv
 
 # Paper build files
 paper/*.aux

@@ -37,7 +37,20 @@ Documentation, figures, research materials, and demo scenarios are licensed unde
 
 ## Research Focus
 
-BEACON evaluates rare-event ranking, probability calibration, uncertainty-aware human review, repeated split robustness, current-risk feature ablation, leakage-safe evaluation, and interactive visual analytics for model-grounded triage inspection.
+BEACON evaluates rare-event conjunction triage on the public ESA CDM dataset, with leakage-safe horizons, repeated stratified cross-validation, corrected paired tests, a full risk-proxy ablation, uncertainty-escalation baselines, and an interactive viewer for research-only inspection.
+
+## Current Findings
+
+Versions up to `v0.3.0-rc1`, including the archived `v0.2.2`, reported results (for example a 1d PR-AUC of 0.81) that were inflated by label leakage. For 36% to 58% of high-risk events, the 1d/2d/3d input CDM was the label CDM itself. The task is now defined so that cannot happen. The label is the last CDM less than 1 day before TCA, and every input is at least 1 day before TCA.
+
+On the leakage-safe task (20 to 28 high-risk events per horizon, 10 x 5 repeated stratified CV):
+
+- Gradient boosting has a higher mean PR-AUC than ranking by current CDM risk (1d 0.43 vs 0.34, 2d 0.40 vs 0.21, 3d 0.28 vs 0.13, early 0.07 vs 0.05). No gap is significant after Nadeau-Bengio correction and Holm adjustment, and current risk has the higher ROC-AUC and top-10% recall.
+- With every risk proxy removed, the model is close to random. There is no evidence of predictive signal independent of the risk estimate.
+- Bootstrap-ensemble uncertainty does not beat ensemble-mean or current-risk escalation.
+- CDM-history features, a pooled-horizon model, and class weighting with tuning did not improve results.
+
+See `paper/main.md` for the full analysis, including every variant tried.
 
 ## Reproducibility
 
@@ -46,6 +59,8 @@ python -m pip install -r requirements.txt
 python src/run_all.py
 python -m pytest -q
 ```
+
+The primary evaluation is `src/cv_eval.py` (about 90 minutes on 4 cores). Its outputs are `results/cv_*.csv`.
 
 Raw challenge data is not committed to the repository. See `data/README.md` for expected filenames and required columns.
 

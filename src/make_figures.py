@@ -44,6 +44,7 @@ RISK_ABLATION_MODEL_ORDER = [
 REPEATED_POLICY_ORDER = [
     "random_escalation",
     "current_risk_escalation",
+    "bootstrap_mean_escalation",
     "bootstrap_uncertainty_escalation",
 ]
 
