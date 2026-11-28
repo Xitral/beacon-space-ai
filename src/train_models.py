@@ -48,6 +48,9 @@ EXCLUDE_COLUMNS = {
     "event_has_pre_tca_row",
     "selected_row_is_post_tca",
     "final_row_is_post_tca",
+    # Leakage-audit flags (legacy_protocol.py).
+    "input_is_label_row",
+    "label_eligible",
 }
 
 

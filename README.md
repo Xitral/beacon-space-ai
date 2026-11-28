@@ -41,7 +41,13 @@ BEACON evaluates rare-event conjunction triage on the public ESA CDM dataset, wi
 
 ## Current Findings
 
-Versions up to `v0.3.0-rc1`, including the archived `v0.2.2`, reported results (for example a 1d PR-AUC of 0.81) that were inflated by label leakage. For 36% to 58% of high-risk events, the 1d/2d/3d input CDM was the label CDM itself. The task is now defined so that cannot happen. The label is the last CDM less than 1 day before TCA, and every input is at least 1 day before TCA.
+**Headline: the standard horizon construction leaks the label.** If the input is "the closest CDM at least h days before TCA" and the label comes from the final CDM, then for 58%, 43% and 36% of high-risk events (1d / 2d / 3d) the input CDM *is* the label CDM. Under identical 10 x 5 CV this inflates 1-day PR-AUC from 0.43 to 0.62 for gradient boosting, from 0.50 to 0.75 for the bootstrap ensemble, and from 0.34 to 0.50 for current-risk ranking (`results/leakage_impact.csv`). Versions up to `v0.3.0-rc1`, including the archived `v0.2.2`, used that construction, and their results (for example a 1d PR-AUC of 0.81) are withdrawn.
+
+This repository provides:
+
+- a **leakage-free benchmark definition**: the label is the last CDM less than 1 day before TCA (ESA test protocol), every input is at least 1 day before TCA, and there is no fallback;
+- a **regression test**, `assert_no_label_leakage`, that runs on every build, plus `src/legacy_protocol.py`, which reproduces the leak for auditing;
+- an **honest re-evaluation** on the benchmark.
 
 On the leakage-safe task (20 to 28 high-risk events per horizon, 10 x 5 repeated stratified CV):
 
