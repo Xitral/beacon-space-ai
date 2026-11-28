@@ -80,4 +80,10 @@ significantly beat ranking by the current risk.
 
 ## Deviations
 
-None yet.
+1. Made before any metric was computed. Of the 2,167 test labels, 97 are CDMs
+   issued after TCA (`time_to_tca` from -0.067 to 0). The training label is
+   the last *pre-TCA* CDM, and the label file holds only one CDM per event,
+   so no pre-TCA label exists for those 97. They are excluded from the
+   primary analysis, leaving 2,070 events. Analysis A is also reported with
+   them included, as a sensitivity check. The rule depends only on when the
+   label CDM was issued, not on its value.
