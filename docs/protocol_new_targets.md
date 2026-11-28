@@ -110,4 +110,17 @@ improvement", with the effect size and interval, not as a trend.
 
 ## Deviations
 
-None so far.
+1. Before the full run, a 1-repeat smoke run of the unchanged script was
+   executed to check the code; its numbers were seen. Nothing in the protocol
+   or script was changed afterwards (the fixed analysis above is what ran).
+2. Post-hoc, clearly labelled, in `src/new_targets_posthoc.py`
+   (`results/nt_posthoc_*.csv`), added after seeing results:
+   * For `fall`, `momentum` proved a near-useless baseline (fall is mostly
+     explained by how high the current risk is), so GB is also compared with
+     the `current_risk` score, for all direction targets.
+   * `fall` within the `current_c >= -7` subgroup (not pre-registered for
+     `fall`).
+   * Share of high-risk events that the GB regressor predicts at or below -6,
+     to explain the `mse_hr` result.
+   These are hypothesis-generating only and need confirmation on data not
+   used here (see `docs/data_sources.md`).

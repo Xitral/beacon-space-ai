@@ -229,3 +229,15 @@ If `pdflatex` is not available, install MiKTeX or TeX Live and reopen the termin
 - viewer smoke-test result,
 - PNG/JSON/HTML export result,
 - unresolved caveats.
+
+## Regression and risk-direction targets
+
+Pre-registered protocol: `docs/protocol_new_targets.md`. After `python src/preprocess.py`:
+
+```bash
+PYTHONWARNINGS=ignore python src/new_targets_eval.py   # ~12 min on 4 cores
+python src/new_targets_posthoc.py                      # post-hoc checks, labelled
+```
+
+Outputs `results/nt_*.csv`; write-up in `docs/results_new_targets.md`.
+Data sources review: `docs/data_sources.md`.
