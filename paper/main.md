@@ -1,27 +1,29 @@
-# BEACON: Bayesian Event Assessment for Conjunction Observation and Notification
+# Label Leakage in Horizon-Based Conjunction Risk Prediction: A Leakage-Free Benchmark and Re-evaluation on the ESA CDM Dataset
 
 ## Abstract
 
-Satellite conjunction assessment is a rare-event triage problem: operators must find the few conjunctions whose collision probability will end up high among many routine warnings. BEACON is a reproducible evaluation study of machine-learning triage on the public ESA Kelvins conjunction data message (CDM) dataset. Its main contribution is methodological. We show that a natural horizon construction leaks the label: when an event's last CDM is far from the time of closest approach (TCA), the "1-day", "2-day" and "3-day" input snapshot is the label CDM itself. In an earlier version of this study that was the case for 58%, 43% and 36% of high-risk events, and it inflated the reported results.
+Machine-learning studies of satellite conjunction triage on the public ESA Kelvins conjunction data message (CDM) dataset usually build early-warning inputs as "the closest CDM at least *h* days before the time of closest approach (TCA)" and take the label from the event's final CDM. We show that this standard construction leaks the label. When an event's last CDM is itself at least *h* days before TCA, the input row and the label row are the same CDM. On the ESA training data this is the case for 58%, 43% and 36% of high-risk events at the 1-, 2- and 3-day horizons. Under identical 10 × 5 repeated stratified cross-validation, the leak inflates 1-day PR-AUC from 0.43 to 0.62 for gradient boosting, from 0.50 to 0.75 for a bootstrap ensemble, and from 0.34 to 0.50 for the CDM's own risk estimate. It makes every method look better, not just the learned ones.
 
-We redefine the task so that the label CDM can never be the input. The label is taken from the last CDM less than one day before TCA, as in the ESA challenge test protocol, and every input is at least one day before TCA. We then evaluate with 10 × 5 repeated stratified, event-level cross-validation, pooled out-of-fold metrics and Nadeau-Bengio corrected paired tests. Only 20 to 28 high-risk events (log10 Pc ≥ −5) remain per horizon. On pooled out-of-fold predictions, gradient boosting reaches a mean PR-AUC of 0.43, 0.40, 0.28 and 0.07 at the 1-day, 2-day, 3-day and earliest-CDM horizons. Ranking by the current CDM risk gives 0.34, 0.21, 0.13 and 0.05. None of these gains survives correction for multiple comparisons, and the current risk has the higher ROC-AUC and top-10% recall. With every risk proxy removed (probability, miss vector, Mahalanobis distance, covariances), the model is close to random (PR-AUC ≤ 0.011), so the learned signal is a re-weighting of risk information, not independent signal. Bootstrap-ensemble standard deviation escalates 91% to 94% of the same events as the ensemble mean and does not beat current-risk escalation, so we do not claim that uncertainty is a useful escalation signal. A pre-registered improvement phase also gave no gain: CDM-history trend features, a pooled-horizon model, and class weighting with inner-fold tuning. The honest conclusion is that, on this public dataset and with these models, a leakage-free evaluation finds no reliable improvement over the CDM's own risk estimate.
+We make three contributions. (1) **A leakage-free benchmark definition.** The label is taken from the last CDM less than 1 day before TCA, as in the ESA challenge test protocol, and every input is at least 1 day before TCA, with no fallback, so the label CDM can never be the input. (2) **A regression test** that enforces this on every build and reproduces the leak on the old construction. (3) **An honest re-evaluation** with pooled out-of-fold metrics, Nadeau-Bengio corrected tests and a full risk-proxy ablation. On the leakage-free task (20 to 28 high-risk events per horizon), gradient boosting's PR-AUC (0.43, 0.40, 0.28 and 0.07 at 1d, 2d, 3d and the earliest CDM) is directionally above current-risk ranking (0.34, 0.21, 0.13 and 0.05), but no gap survives multiple-comparison correction. Current risk has the higher ROC-AUC and top-10% recall. With all risk proxies removed, the model is near random. Bootstrap uncertainty adds nothing over the mean prediction for escalation. A pre-registered improvement phase (CDM-history features, a pooled-horizon model, class weighting with tuning) gave no gain, and an ESA-protocol variant (−6 threshold) shows the same pattern.
 
 ## 1. Introduction
 
-Collision-avoidance decisions are high-consequence and are made under uncertainty. Truly high-risk conjunctions are rare, so the practical problem is triage. A small review budget should capture the events whose risk will turn out high, and the ranking produced should be trustworthy.
+Collision-avoidance decisions are high-consequence and are made under uncertainty. Truly high-risk conjunctions are rare, so the practical problem is triage. A small review budget should capture the events whose risk will turn out high.
 
-Machine-learning work on conjunction data often reports strong numbers. Because each conjunction event is a short time series of CDMs, and because labels are derived from the same series, it is easy to build an evaluation in which the model sees the answer. This paper started as a study of calibrated, uncertainty-aware triage. During review for arXiv submission, we found that our own horizon construction leaked the label. This version reports what remains once that is fixed.
+Each conjunction event in the ESA dataset is a short time series of CDMs, and the label is derived from the same series. A natural way to build an *h*-day early-warning task is to take the closest CDM at least *h* days before TCA as the input and the event's final CDM as the label. This paper shows that the construction is broken. For a large share of high-risk events the two rules select the same CDM, so the model is shown the label as an input feature. Events that never reach the horizon also fall back to a later CDM, which leaks in the same direction. Earlier versions of this study (BEACON, up to v0.3.0-rc1, including the archived v0.2.2) used this construction and reported a 1-day PR-AUC of 0.81. Those results are withdrawn.
 
 Contributions:
 
-1. **A leakage diagnosis and fix.** We show how "closest CDM at least *h* days before TCA" combined with a "final CDM" label makes the input and label rows identical for a large share of positives. We give a construction in which this is impossible, and a test that enforces it.
-2. **A small-sample-aware evaluation protocol.** Repeated stratified, event-level k-fold with pooled out-of-fold metrics, corrected resampled t-tests [NadeauBengio2003; BouckaertFrank2004] and Holm correction [Holm1979].
-3. **A full risk-proxy ablation.** Removing only the `risk` column leaves its proxies in place. We remove all of them.
-4. **Negative results, reported in full.** We report every model variant we tried, including a pre-registered improvement phase that did not help.
+1. **The leakage finding, quantified.** We measure how often the input is the label (58% / 43% / 36% of high-risk events at 1d / 2d / 3d) and how much this inflates results under identical cross-validation (Section 7.1).
+2. **A leakage-free benchmark.** The task definition in Section 4.2 makes the leak impossible by construction. It matches the ESA challenge's label window, and the preprocessing code is released (`src/preprocess.py`).
+3. **A leakage regression test.** `assert_no_label_leakage` runs on every build. Unit tests cover the edge cases and also check that the legacy construction (`src/legacy_protocol.py`) does leak, so the test is shown to catch the failure it guards against.
+4. **An honest re-evaluation.** Repeated stratified event-level k-fold with pooled out-of-fold metrics, corrected resampled t-tests [NadeauBengio2003; BouckaertFrank2004] with Holm correction [Holm1979], a full risk-proxy ablation, a mean-prediction baseline for uncertainty escalation, and every variant we tried, including a pre-registered improvement phase that did not help.
 
-BEACON is a research artifact. It is not an operational collision-avoidance system.
+The software artifact is called BEACON. It is a research artifact, not an operational collision-avoidance system.
 
 ## 2. Research Questions
+
+**RQ0.** How often does the standard horizon construction feed the label CDM to the model, and how much does that inflate reported performance?
 
 **RQ1.** After removing label leakage, do learned models rank future high-risk events better than the current CDM risk estimate?
 
@@ -53,16 +55,25 @@ Calibration and probability quality are distinct from ranking [Brier1950; Platt1
 
 ## 4. Data and Task Definition
 
-We use the ESA Kelvins training set (`train_data.zip`, 162,634 CDMs, 13,154 events, 103 columns). The official test set was not used. Section 7.5 reports an ESA-protocol variant on the training data only.
+We use the ESA Kelvins training set (`train_data.zip`, 162,634 CDMs, 13,154 events, 103 columns). The official test set was not used. Section 7.6 reports an ESA-protocol variant on the training data only.
 
 ### 4.1 The leak in the previous construction
 
-Earlier versions of BEACON labelled each event by its final pre-TCA CDM and built the *h*-day input as "the closest CDM at least *h* days before TCA". When an event's last CDM is itself more than *h* days out, both rules select the same row, and the model is asked to predict the risk it is given as input. On the training data this was true for 58% (1d), 43% (2d) and 36% (3d) of high-risk events. Events with no CDM before the horizon also fell back to a later CDM, which leaks in the same direction. The PR-AUC values reported in versions up to v0.3.0-rc1 (0.81 at 1 day) are not valid.
+The legacy construction (reproduced exactly in `src/legacy_protocol.py`) labels each event by its final pre-TCA CDM, with no constraint on how close that CDM is to TCA. It builds the *h*-day input as "the closest CDM at least *h* days before TCA", falling back to the earliest CDM when none exists. When an event's last CDM is itself at least *h* days out, both rules select the same row, and the model is asked to predict the risk it is given as input. Leak audit on all 13,154 events, of which 76 are high-risk at −5 (`results/leakage_audit.csv`):
+
+| Horizon | Input is label CDM: all events | Input is label CDM: high-risk events | Fallback rows (high-risk) |
+| --- | ---: | ---: | ---: |
+| `1d` | 29.7% | 57.9% | 565 (6) |
+| `2d` | 24.9% | 43.4% | 1,212 (13) |
+| `3d` | 20.7% | 35.5% | 1,881 (21) |
+| `early` | 1.8% | 3.9% | 0 (0) |
+
+The leak concentrates on positives. At 1d, high-risk events are about twice as likely as the average event to have their label CDM used as the input (57.9% vs 29.7%). The inflation therefore lands on exactly the cases that rare-event metrics such as PR-AUC are most sensitive to.
 
 ### 4.2 Leakage-safe definition
 
 - **Label CDM:** the last CDM with `time_to_tca` ≥ 0. It must be **less than 1 day** before TCA, as in the ESA test protocol. The 3,709 events whose last CDM is further out have no valid label and are excluded.
-- **High-risk label:** label CDM log10 risk ≥ −5 (Section 7.5 also uses −6).
+- **High-risk label:** label CDM log10 risk ≥ −5 (Section 7.6 also uses −6).
 - **Inputs:** `1d`, `2d` and `3d` use the closest CDM at least 1, 2 or 3 days before TCA. `early` uses the earliest CDM, and that CDM must be at least 1 day before TCA. There is **no fallback**: an event without such a CDM is excluded at that horizon.
 
 Every input therefore has `time_to_tca` ≥ 1 > label `time_to_tca`. The label CDM can never be the input. `preprocess.assert_no_label_leakage` checks this on every run, and unit tests cover the edge cases (a last CDM far from TCA, the label-window boundary, post-TCA CDMs).
@@ -118,9 +129,37 @@ The metrics are PR-AUC (average precision), ROC-AUC, recall at 5%, 10% and 20% e
 
 ## 7. Results
 
-All numbers below come from `results/cv_summary.csv` and `results/cv_comparisons.csv`.
+Leak-free numbers come from `results/cv_summary.csv` and `results/cv_comparisons.csv`. Leak-impact numbers come from `results/leakage_impact.csv` and `results/cv_legacy_comparisons.csv`.
 
-### 7.1 Ranking: learned models vs current risk (RQ1, RQ2)
+### 7.1 How much the leak inflates results (RQ0)
+
+We ran the identical 10 × 5 CV protocol (same models, features and fold procedure) on the legacy construction and on the leakage-free task. Mean pooled out-of-fold PR-AUC:
+
+| Horizon | Method | Legacy (leaky), all events | Legacy, rows where input ≠ label | Leakage-free |
+| --- | --- | ---: | ---: | ---: |
+| `1d` | Current risk | 0.496 | 0.308 | 0.340 |
+| `1d` | GB | 0.618 | 0.401 | 0.429 |
+| `1d` | Bootstrap ensemble mean | 0.750 | 0.508 | 0.502 |
+| `2d` | Current risk | 0.324 | 0.219 | 0.208 |
+| `2d` | GB | 0.489 | 0.340 | 0.402 |
+| `2d` | Bootstrap ensemble mean | 0.588 | 0.401 | 0.397 |
+| `3d` | Current risk | 0.212 | 0.138 | 0.128 |
+| `3d` | GB | 0.352 | 0.199 | 0.278 |
+| `3d` | Bootstrap ensemble mean | 0.401 | 0.243 | 0.284 |
+| `early` | Current risk | 0.093 | 0.091 | 0.049 |
+| `early` | GB | 0.145 | 0.142 | 0.069 |
+
+Positives: legacy 76 per horizon; legacy rows without leak 32 / 43 / 49 / 73; leakage-free 28 / 24 / 20 / 28.
+
+Four points follow.
+
+- **The leak inflates everything.** At 1d it adds about 0.19 PR-AUC to GB, 0.25 to the ensemble and 0.16 to current-risk ranking. The current-risk baseline is inflated too, because on leaked rows its input risk *is* the label. Earlier reports therefore overstated absolute performance much more than the learned-vs-baseline gap.
+- **Scoring only the non-leaked rows of the legacy run** (middle column) gives numbers close to the leakage-free task at 1d and 2d. Removing those rows from evaluation recovers most of the drop, even though the legacy models were trained with leaked rows.
+- **The `early` horizon** is barely leaked (3.9% of positives), but its legacy event set differs. It includes events whose last CDM is far from TCA, so its legacy and leakage-free numbers are not directly comparable.
+- **Significance does not change much.** Under the legacy setup, GB vs current risk gives NB *p* = 0.10, 0.013, 0.007 and 0.13 (Holm 1.0, 0.27, 0.15, 1.0). Even with the leak, the learned-model gain was never significant after correction. The earlier claim that "learned models improve over current risk at every horizon" rested on uncorrected standard deviations across overlapping holdout splits.
+
+
+### 7.2 Ranking: learned models vs current risk (RQ1, RQ2)
 
 PR-AUC on pooled out-of-fold predictions (mean over 10 repeats, 2.5 to 97.5% range):
 
@@ -142,15 +181,15 @@ Corrected paired tests, GB minus current risk (fold-level PR-AUC):
 
 ![Pooled out-of-fold PR-AUC](../figures/cv_pr_auc_by_horizon.png)
 
-GB's mean PR-AUC is above current risk at every horizon. The gap is consistent in direction at 2d and 3d, but only 2d is nominally significant, and nothing survives Holm correction. ROC-AUC tells a different story: current risk scores 0.985, 0.983, 0.989 and 0.940, against GB's 0.974, 0.925, 0.967 and 0.892. GB gains precision at the very top of the ranking, but it ranks some positives lower than current risk does. Current risk also has the higher top-10% recall (Section 7.3). The ensemble mean has the highest point estimate of PR-AUC at 1d (0.50). This comparison was not pre-registered, so we report it descriptively only. GB's Brier scores (0.0026, 0.0024, 0.0025, 0.0032) are only slightly below the constant-prevalence forecast (0.0031, 0.0029, 0.0026, 0.0031).
+GB's mean PR-AUC is above current risk at every horizon. The gap is consistent in direction at 2d and 3d, but only 2d is nominally significant, and nothing survives Holm correction. ROC-AUC tells a different story: current risk scores 0.985, 0.983, 0.989 and 0.940, against GB's 0.974, 0.925, 0.967 and 0.892. GB gains precision at the very top of the ranking, but it ranks some positives lower than current risk does. Current risk also has the higher top-10% recall (Section 7.4). The ensemble mean has the highest point estimate of PR-AUC at 1d (0.50). This comparison was not pre-registered, so we report it descriptively only. GB's Brier scores (0.0026, 0.0024, 0.0025, 0.0032) are only slightly below the constant-prevalence forecast (0.0031, 0.0029, 0.0026, 0.0031).
 
 **Answer to RQ1 and RQ2.** There is a directional, horizon-dependent PR-AUC gain over current risk, largest at 2 to 3 days and negligible at the earliest CDM. It is not statistically reliable at this sample size, and it does not hold for ROC-AUC or top-10% recall.
 
-### 7.2 Risk-proxy ablation (RQ3)
+### 7.3 Risk-proxy ablation (RQ3)
 
 Removing only the `risk` column costs 0.06 to 0.13 PR-AUC (no difference is significant). The model recovers most of the information from `max_risk_estimate`, the miss vector and the covariances. Removing every risk proxy reduces PR-AUC to 0.006 to 0.011, about two to three times random. The gap is large and significant at 1d, 2d and 3d (Holm *p* ≤ 0.026), and the no-proxy model is significantly worse than current risk at the same horizons. Previous versions of this paper claimed that "non-risk features carry independent ranking signal". That claim came from the incomplete ablation and is withdrawn. Within this feature set, essentially all of the learned signal is risk information.
 
-### 7.3 Uncertainty-aware escalation (RQ4)
+### 7.4 Uncertainty-aware escalation (RQ4)
 
 Share of high-risk events captured when 10% of events are escalated (mean over repeats):
 
@@ -165,7 +204,7 @@ Share of high-risk events captured when 10% of events are escalated (mean over r
 
 Ensemble SD is far above random, but it does not beat current-risk escalation at any horizon. It also does not beat the ensemble mean: the two are strongly correlated (Spearman ρ = 0.73 to 0.84), and 91% to 94% of the top-10% events are the same under both scores (`results/cv_mean_sd.csv`). None of the SD-vs-current or SD-vs-mean differences is significant. Earlier versions said uncertainty "captures 97.5% of high-risk events at 10% escalation". That was measured on leaky data, and the SD there behaved as a proxy for the predicted probability. Our answer to RQ4 is **no**: in this setting, bootstrap SD is mostly the mean probability under another name, and it adds nothing as an escalation signal.
 
-### 7.4 Improvement phase (RQ5)
+### 7.5 Improvement phase (RQ5)
 
 | Horizon | GB (reference) | GB + history | GB + history, weighted/tuned | Pooled-horizon GB + history | Combined escalation, recall@10% |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -181,7 +220,7 @@ PR-AUC unless stated otherwise. No improvement variant beats GB or current risk 
 - **Pooling horizons** hurts in the pre-registered form. After seeing this, we found a confound. On the pooled training set (more than 10,000 rows), scikit-learn's default `early_stopping="auto"` silently holds out 10% of rows for early stopping, which the per-horizon models never do. A post-hoc refit with early stopping disabled (`src/cv_posthoc.py`, same folds) raises pooled PR-AUC to 0.347, 0.266, 0.171 and 0.057. That is still below per-horizon GB at every horizon, though not significantly (Holm *p* = 1.0), and about equal to current risk. Pooling does not help either way.
 - **The combined escalation score** stays within one to four events of current risk and never exceeds it.
 
-### 7.5 ESA-protocol variant
+### 7.6 ESA-protocol variant
 
 The ESA challenge scored events whose last CDM is less than 1 day before TCA, used inputs at least 2 days before TCA, and set the high-risk threshold at log10 Pc ≥ −6 [Uriot2020]. Our `2d` horizon already matches the first two rules. We reran the same 10 × 5 CV at the −6 threshold on the training data. The official test set was not available, so this is not a leaderboard comparison.
 
@@ -204,7 +243,7 @@ With 2.8 times more positives, the picture is the same. GB beats current risk on
 
 ## 8. Discussion
 
-**The leak was the result.** The headline gains in earlier versions came mostly from evaluating events whose input was their own label. Once that is removed, the problem is much harder, and the CDM's own risk estimate is a strong baseline. The ESA challenge found the same: a "latest risk" forecast was hard to beat [Uriot2020].
+**The leak was the result.** Under identical CV, the standard construction adds 0.16 to 0.25 PR-AUC at 1 day to every method. The headline numbers in earlier versions (0.81) came mostly from evaluating events whose input was their own label, plus uncorrected variance estimates. Once that is removed, the problem is much harder, and the CDM's own risk estimate is a strong baseline. The ESA challenge found the same: a "latest risk" forecast was hard to beat [Uriot2020].
 
 **The learned signal is risk information.** Gradient boosting can re-weight the risk estimate with its own inputs (bounds, miss vector, covariances). That may explain the directional PR-AUC gains at 2 to 3 days. Without those inputs, nothing useful is left. A defensible framing is therefore "learned re-ranking of risk information", not "additional predictive features".
 
@@ -223,7 +262,7 @@ With 2.8 times more positives, the picture is the same. GB beats current risk on
 
 ## 10. Conclusion
 
-On the public ESA CDM dataset, a leakage-free, small-sample-aware evaluation finds no reliable improvement of gradient-boosted triage over the CDM's own risk estimate. It finds no independent signal outside risk proxies, and no escalation value in bootstrap uncertainty beyond the mean prediction. Standard improvements did not change this. The main contribution of BEACON is the evaluation itself: how to construct horizons so the label cannot leak, how to ablate risk fully, and how to test differences honestly with very few positives.
+The standard "closest CDM at least *h* days before TCA" horizon construction, with a final-CDM label, feeds the label to the model for 36% to 58% of high-risk events on the ESA CDM dataset. It inflates 1-day PR-AUC by 0.16 to 0.25 for every method we tested. We release a leakage-free benchmark definition and a regression test that makes the leak impossible to reintroduce silently. Re-evaluated on that benchmark, a small-sample-aware evaluation finds no reliable improvement of gradient-boosted triage over the CDM's own risk estimate. It finds no independent signal outside risk proxies, and no escalation value in bootstrap uncertainty beyond the mean prediction. Standard improvements did not change this. We recommend that horizon-based studies on CDM data report the share of inputs that coincide with the label CDM, and evaluate with pooled out-of-fold metrics and corrected tests.
 
 Future work that could change these conclusions includes evaluation on the official test set and on additional CDM sources, sequence models of the full CDM history [Pinto2020; Acciarini2021], and regression of final risk (the ESA task) rather than classification at a threshold.
 

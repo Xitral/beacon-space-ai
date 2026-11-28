@@ -68,6 +68,28 @@ DEFAULT_STEPS = [
         "optional": False,
     },
     {
+        "name": "Rebuild legacy (leaky) horizons and audit leak rates",
+        "script": "src/legacy_protocol.py",
+        "optional": False,
+    },
+    {
+        "name": "Run the same CV on the legacy (leaky) horizons",
+        "script": "src/cv_eval.py",
+        "args": [
+            "--input",
+            "data/processed/horizon_snapshots_legacy.parquet",
+            "--skip-improvement",
+            "--tag",
+            "cv_legacy",
+        ],
+        "optional": False,
+    },
+    {
+        "name": "Quantify leakage impact",
+        "script": "src/leakage_impact.py",
+        "optional": False,
+    },
+    {
         "name": "Run post-hoc pooled-horizon check (no early stopping)",
         "script": "src/cv_posthoc.py",
         "optional": False,
@@ -154,6 +176,9 @@ CV_EXPECTED_OUTPUTS = [
     "results/cv_esa_summary.csv",
     "results/cv_esa_comparisons.csv",
     "results/cv_posthoc_summary.csv",
+    "results/leakage_audit.csv",
+    "results/leakage_impact.csv",
+    "results/cv_legacy_summary.csv",
     "results/cv_posthoc_comparisons.csv",
     "figures/cv_pr_auc_by_horizon.png",
     "figures/cv_escalation_10pct.png",

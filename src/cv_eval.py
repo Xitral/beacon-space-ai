@@ -131,6 +131,11 @@ def parse_args() -> argparse.Namespace:
         help="Only run the baseline-phase variants.",
     )
     parser.add_argument("--tag", default="cv", help="Output file prefix.")
+    parser.add_argument(
+        "--input",
+        default=str(INPUT_PATH),
+        help="Snapshot parquet. Use data/processed/horizon_snapshots_legacy.parquet for the leakage audit.",
+    )
     return parser.parse_args()
 
 
@@ -500,8 +505,10 @@ def mean_sd_relationship(pred: pd.DataFrame) -> pd.DataFrame:
 # ------------------------------------------------------------------ main ---
 
 
-def load(label_threshold: float | None, horizons: list[str]) -> pd.DataFrame:
-    df = pd.read_parquet(INPUT_PATH)
+def load(
+    label_threshold: float | None, horizons: list[str], path: Path | str = INPUT_PATH
+) -> pd.DataFrame:
+    df = pd.read_parquet(path)
     df["event_id"] = df["event_id"].astype(str)
     df = df[df["horizon"].isin(horizons)].reset_index(drop=True)
     if label_threshold is not None:
@@ -514,7 +521,7 @@ def main() -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
     improvement = not args.skip_improvement
 
-    df = load(args.label_threshold, args.horizons)
+    df = load(args.label_threshold, args.horizons, args.input)
 
     base = get_feature_columns(df)
     hist = get_feature_columns(df, include_history=True)

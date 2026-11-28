@@ -67,6 +67,8 @@ viewer/data/*.json
 
 # Primary-evaluation result tables cited by the paper
 !results/cv_*.csv
+!results/leakage_audit.csv
+!results/leakage_impact.csv
 
 # Paper build files
 paper/*.aux

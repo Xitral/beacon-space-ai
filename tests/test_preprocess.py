@@ -166,3 +166,26 @@ def test_post_tca_diagnostics_count_selected_post_tca_rows() -> None:
     assert row["fallback_rows"] == 1
     assert row["events_without_pre_tca"] == 1
     assert row["percent_post_tca_rows"] == pytest.approx(100 / 3)
+
+
+def test_legacy_construction_reproduces_the_leak() -> None:
+    from legacy_protocol import build_legacy_snapshots
+
+    train = _events(
+        {
+            # Last CDM 2.5 days out: legacy 1d and 2d inputs are the label row.
+            "far": [(4.0, -6.0), (2.5, -4.0)],
+            "ok": [(3.5, -7.0), (2.2, -6.5), (1.4, -6.0), (0.3, -4.0)],
+        }
+    )
+
+    legacy = build_legacy_snapshots(train).set_index(["event_id", "horizon"])
+
+    assert legacy.loc[("far", "1d"), "input_is_label_row"]
+    assert legacy.loc[("far", "2d"), "input_is_label_row"]
+    assert legacy.loc[("far", "1d"), "risk"] == legacy.loc[("far", "1d"), "final_risk"]
+    assert not legacy.loc[("ok", "1d"), "input_is_label_row"]
+
+    # The fixed construction drops the leaky event entirely.
+    fixed = build_horizon_snapshots(train, get_final_event_risk(train))
+    assert "far" not in set(fixed["event_id"])
