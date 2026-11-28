@@ -60,6 +60,7 @@ The strongest supported claims are:
 
 - After fixing label leakage, gradient boosting is directionally, but not significantly, better than current-risk ranking in PR-AUC, and current risk is better in ROC-AUC and top-10% recall.
 - Without risk proxies, learned models are close to random.
+- On the ESA held-out test labels (one pre-registered evaluation), current risk beats GB at -5 (2d PR-AUC 0.55 vs 0.31). Among elevated events, a CDM-history model ranks de-escalation well above chance (2d PR-AUC 0.74 against a 0.49 base rate).
 - Bootstrap-SD escalation does not beat ensemble-mean or current-risk escalation.
 - The viewer supports research inspection by exposing horizon evolution, uncertainty proxies, geometry provenance, display scaling, and non-operational guardrails.
 

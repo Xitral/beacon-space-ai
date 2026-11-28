@@ -27,6 +27,8 @@ time_to_tca
 risk
 ```
 
+For the held-out check (`src/confirm_test.py`), place `test_data.csv` (inputs) and `test_data_private.csv` (labels, with a `true_risk` column) from the ESA Zenodo release (doi:10.5281/zenodo.4463683, CC BY 4.0) in `data/raw/`. The step is skipped if they are absent.
+
 A raw test file is optional. If a `.csv` or `.zip` file whose name contains `test` is present, `src/inspect_data.py` will inspect it and write train/test column-comparison summaries. If it is absent, inspection continues with the training file only.
 
 The current pipeline was developed against a raw training table with 162,634 rows and 103 columns. After grouping by `event_id`, the processed event-level dataset contains 13,154 unique events.

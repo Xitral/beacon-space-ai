@@ -95,6 +95,11 @@ DEFAULT_STEPS = [
         "optional": False,
     },
     {
+        "name": "Confirm on ESA held-out test labels (needs data/raw/test_data_private.csv)",
+        "script": "src/confirm_test.py",
+        "optional": True,
+    },
+    {
         "name": "Generate cross-validation figures",
         "script": "src/cv_figures.py",
         "optional": False,
