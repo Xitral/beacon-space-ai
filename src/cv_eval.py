@@ -358,6 +358,13 @@ def add_derived_scores(pred: pd.DataFrame, seed: int) -> pd.DataFrame:
     return pred
 
 
+# Scores that are ranks or log-risks, not probabilities (no Brier score).
+NON_PROBABILITY_VARIANTS = {
+    "current_risk", "ens_sd", "combined", "random",
+    "max_risk", "risk_tiebreak", "gb_reg", "blend",  # methods_eval.py
+}
+
+
 def score_block(y: np.ndarray, score: np.ndarray, variant: str, seed: int) -> dict:
     row = {
         "n": len(y),
@@ -367,7 +374,7 @@ def score_block(y: np.ndarray, score: np.ndarray, variant: str, seed: int) -> di
     }
     for fraction in ESCALATION_FRACTIONS:
         row[f"recall_at_{int(fraction * 100)}"] = recall_at_fraction(y, score, fraction, seed)
-    is_probability = variant not in {"current_risk", "ens_sd", "combined", "random"}
+    is_probability = variant not in NON_PROBABILITY_VARIANTS
     row["brier"] = float(brier_score_loss(y, score)) if is_probability else np.nan
     return row
 
