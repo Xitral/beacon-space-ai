@@ -53,6 +53,15 @@ EXCLUDE_COLUMNS = {
     "label_eligible",
 }
 
+# Columns derived from the label CDM by later stages (new_targets_eval.add_targets).
+# Excluded by name so feature selection stays leak-free regardless of call order.
+LABEL_DERIVED_COLUMNS = {"delta", "rise", "rise_1", "rise_sub", "fall"}
+LABEL_PREFIX = "final_"
+
+
+def is_label_derived(col: str) -> bool:
+    return col in LABEL_DERIVED_COLUMNS or col.startswith(LABEL_PREFIX)
+
 
 def expected_calibration_error(y_true, y_prob, n_bins=10):
     y_true = np.asarray(y_true)
@@ -182,7 +191,7 @@ def get_feature_columns(df, include_history: bool = False):
     feature_cols = []
 
     for col in df.columns:
-        if col in EXCLUDE_COLUMNS or col == "split":
+        if col in EXCLUDE_COLUMNS or col == "split" or is_label_derived(col):
             continue
 
         if not include_history and is_history_feature(col):

@@ -400,7 +400,12 @@ def ensure_script_exists(script_path: str) -> None:
         raise FileNotFoundError(f"Missing required script: {script_path}")
 
 
-def run_step(step: dict) -> bool:
+# Exit status a step uses to say "inputs missing, nothing computed" (see confirm_test.py).
+SKIP_EXIT_CODE = 3
+
+
+def run_step(step: dict) -> str:
+    """Run one step; return "ok", "skipped" (optional step without inputs) or "failed"."""
     name = step["name"]
     script = step["script"]
     step_args = step.get("args", [])
@@ -437,41 +442,55 @@ def run_step(step: dict) -> bool:
 
     if result.returncode == 0:
         print(f"\nFinished: {name} in {elapsed:.1f} seconds")
-        return True
+        return "ok"
+
+    if step.get("optional") and result.returncode == SKIP_EXIT_CODE:
+        print(f"\nSKIPPED: {name} (inputs missing). Its outputs were NOT regenerated.")
+        return "skipped"
 
     print(f"\nFailed: {name}")
     print(f"Exit code: {result.returncode}")
     print(f"Elapsed: {elapsed:.1f} seconds")
 
-    return False
+    return "failed"
 
 
-def print_output_summary(args: argparse.Namespace) -> None:
+def print_output_summary(args: argparse.Namespace, started_at: float | None = None) -> None:
+    """List expected outputs; flag ones not rewritten since `started_at` (epoch seconds)."""
     print("\n" + "=" * 80)
     print("Pipeline output summary")
     print("=" * 80)
 
     found = []
     missing = []
+    stale = []
 
     for output in expected_outputs(args):
         path = REPO_ROOT / output
 
-        if path.exists():
-            found.append(output)
-        else:
+        if not path.exists():
             missing.append(output)
+        elif started_at is not None and path.stat().st_mtime < started_at:
+            stale.append(output)
+        else:
+            found.append(output)
 
     print("\nFound outputs:")
     for output in found:
         print(f"  ✓ {output}")
 
+    if stale:
+        print("\nSTALE outputs (exist but were not rewritten by this run):")
+        for output in stale:
+            print(f"  ! {output}")
+
     if missing:
         print("\nMissing outputs:")
         for output in missing:
             print(f"  - {output}")
-    else:
-        print("\nAll expected outputs were found.")
+
+    if not missing and not stale:
+        print("\nAll expected outputs were found and refreshed by this run.")
 
 
 def main() -> None:
@@ -483,37 +502,48 @@ def main() -> None:
     print(f"Python executable: {sys.executable}")
 
     failed_steps = []
+    skipped_steps = []
 
     pipeline_start = time.perf_counter()
+    started_at = time.time()
 
     for step in steps:
-        success = run_step(step)
+        status = run_step(step)
 
-        if not success:
+        if status == "skipped":
+            skipped_steps.append(step["name"])
+            continue
+
+        if status == "failed":
             failed_steps.append(step["name"])
 
             if not args.continue_on_error:
                 print("\nStopping pipeline because a step failed.")
                 print("Use --continue-on-error to run later steps anyway.")
-                print_output_summary(args)
+                print_output_summary(args, started_at)
                 sys.exit(1)
 
     total_elapsed = time.perf_counter() - pipeline_start
 
     print("\n" + "=" * 80)
 
+    if skipped_steps:
+        print("Skipped optional steps (their committed results are NOT from this run):")
+        for step_name in skipped_steps:
+            print(f"  - {step_name}")
+
     if failed_steps:
         print("Pipeline finished with failed steps:")
         for step_name in failed_steps:
             print(f"  - {step_name}")
         print(f"Total elapsed time: {total_elapsed:.1f} seconds")
-        print_output_summary(args)
+        print_output_summary(args, started_at)
         sys.exit(1)
 
     print("Pipeline completed successfully.")
     print(f"Total elapsed time: {total_elapsed:.1f} seconds")
 
-    print_output_summary(args)
+    print_output_summary(args, started_at)
 
 
 if __name__ == "__main__":

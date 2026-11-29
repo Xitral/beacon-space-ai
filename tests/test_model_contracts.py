@@ -95,3 +95,28 @@ def test_evaluate_predictions_returns_rare_event_metrics() -> None:
 
     assert metrics["roc_auc"] == pytest.approx(1.0)
     assert metrics["pr_auc"] == pytest.approx(1.0)
+
+
+def test_label_derived_targets_never_become_features() -> None:
+    """Feature selection must stay leak-free even after add_targets() has run."""
+    from new_targets_eval import add_targets
+
+    df = pd.DataFrame(
+        {
+            "event_id": ["a", "b", "c"],
+            "horizon": ["2d", "2d", "2d"],
+            "risk": [-6.0, -4.0, -8.0],
+            "miss_distance": [100.0, 50.0, 900.0],
+            "hist_risk_slope_last3": [0.1, -0.2, 0.0],
+            "final_risk": [-30.0, -3.5, -8.0],
+            "final_time_to_tca": [0.3, 0.2, 0.5],
+            "high_risk": [0, 1, 0],
+        }
+    )
+    targets = add_targets(df)
+    leaky = {"final_c", "delta", "rise", "rise_1", "fall", "high_risk", "final_risk"}
+    assert leaky <= set(targets.columns) | {"final_risk"}
+    for include_history in (False, True):
+        cols = set(get_feature_columns(targets, include_history=include_history))
+        assert not cols & leaky, cols & leaky
+        assert not any(c.startswith("final_") for c in cols)

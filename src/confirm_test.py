@@ -16,6 +16,7 @@ results/confirm_test_population.csv.
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +34,10 @@ RESULTS = Path("results")
 TEST_HORIZONS = ["2d", "3d", "early"]
 SEED = 2026
 N_BOOT = 10_000
+# Distinct exit status for "inputs missing, nothing computed": run_all.py
+# reports it as SKIPPED so stale results/confirm_test_*.csv are not mistaken
+# for a fresh run.
+SKIP_EXIT_CODE = 3
 
 
 def build_test_snapshots(
@@ -126,8 +131,12 @@ def main() -> None:
     args = parser.parse_args()
     suffix = "_with_post_tca" if args.include_post_tca_labels else ""
     if not (RAW / "test_data.csv").exists() or not (RAW / "test_data_private.csv").exists():
-        print("ESA test files not in data/raw/ (see data/README.md); skipping held-out check.")
-        return
+        print(
+            "SKIPPED: ESA test files not in data/raw/ (see data/README.md). "
+            "results/confirm_test_*.csv were NOT regenerated.",
+            file=sys.stderr,
+        )
+        sys.exit(SKIP_EXIT_CODE)
     train_all = pd.read_parquet(TRAIN_PATH)
     train_all["event_id"] = train_all["event_id"].astype(str)
     test = build_test_snapshots(
