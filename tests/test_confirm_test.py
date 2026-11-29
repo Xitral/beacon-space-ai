@@ -38,3 +38,22 @@ def test_inputs_never_reach_label_window():
     assert a.loc["2d", "time_to_tca"] == 2.2 and a.loc["3d", "time_to_tca"] == 3.5
     assert a.loc["early", "time_to_tca"] == 6.0
     assert (snaps.loc[snaps.event_id == "a", "high_risk"] == 1).all()
+
+
+def test_missing_test_data_exits_with_skip_code(tmp_path, monkeypatch):
+    import confirm_test
+    import pytest
+
+    monkeypatch.setattr(confirm_test, "RAW", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["confirm_test.py"])
+    with pytest.raises(SystemExit) as exc:
+        confirm_test.main()
+    assert exc.value.code == confirm_test.SKIP_EXIT_CODE
+
+
+def test_run_all_treats_skip_code_as_skipped_for_optional_steps():
+    import run_all
+
+    assert run_all.SKIP_EXIT_CODE == __import__("confirm_test").SKIP_EXIT_CODE
+    step = next(s for s in run_all.DEFAULT_STEPS if s["script"] == "src/confirm_test.py")
+    assert step["optional"] is True
