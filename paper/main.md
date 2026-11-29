@@ -282,6 +282,35 @@ Values are PR-AUC for the fall target; Rate is the fall rate; \* marks the prima
 * Including the 97 post-TCA labels changes nothing material: the primary difference is +0.29 [0.21, 0.35], and at −5 and 2d current risk still leads by 0.25 [0.11, 0.39] (`results/confirm_test_*_with_post_tca.csv`).
 * De-escalation of an already-elevated event is not the same decision as flagging a high-risk one. Its plausible use is deprioritising events already under review, and that use is not evaluated here.
 
+### 7.8 Alternative methods (pre-registered after Section 7.7)
+
+After the held-out check, we pre-registered seven further candidates (`docs/protocol_methods.md`, committed before any of their metrics) and ran them under the same 10 × 5 CV and folds (`src/methods_eval.py`, `docs/results_methods.md`):
+
+* the ESA maximum-Pc estimate alone;
+* current risk with ties broken by it;
+* a 7-feature logistic regression;
+* GB with monotone constraints on the risk columns;
+* GB trained on −6 labels;
+* GB regression of clipped final risk;
+* a rank blend, the mean within-fold percentile rank of current risk and the −6-trained GB.
+
+**None beats both current risk and GB after Holm correction** (56 tests; smallest Holm *p* for a positive difference 0.32). The maximum-Pc estimate alone is significantly worse than current risk at 1d to 3d. Tie-breaking changes nothing, since no positives sit at the −30 floor. Training on −6 labels alone, regression and the small logistic model all lose to GB, and monotone constraints leave GB unchanged.
+
+The rank blend is the one candidate with a consistent direction:
+
+| Horizon | Blend | GB | Current risk |
+| --- | ---: | ---: | ---: |
+| `1d` | 0.458 | 0.429 | 0.340 |
+| `2d` | 0.396 | 0.402 | 0.208 |
+| `3d` | 0.291 | 0.278 | 0.128 |
+| `early` | 0.137 | 0.069 | 0.049 |
+
+Values are pooled out-of-fold PR-AUC in CV at −5. The blend is above current risk in 10 of 10 repeats at every horizon. It is above GB at three of four horizons, and slightly below it at `2d`. Unlike GB, it keeps current risk's ROC-AUC (0.98 against 0.93 at `2d`) and nearly all of its top-10% recall.
+
+**Held-out check (exploratory).** This was a *second* look at the ESA test labels, after Section 7.7, restricted to the one candidate pre-selected by mean CV PR-AUC. At −5 the blend beats GB at 2d (+0.17 [0.06, 0.29]) and at the earliest CDM (+0.14 [0.06, 0.24]). It is indistinguishable from current risk at every horizon (2d: 0.477 vs 0.548, −0.07 [−0.17, 0.04]).
+
+We read this as directional only. Among the learned scores tested, the rank blend is the one that never significantly loses to current risk, in CV or on held-out data. It does not beat current risk, and it does not change the main conclusion.
+
 ## 8. Discussion
 
 **The leak was the result.** Under identical CV, the standard construction adds 0.16 to 0.25 PR-AUC at 1 day to every method. The headline numbers in earlier versions (0.81) came mostly from evaluating events whose input was their own label, plus uncorrected variance estimates. Once that is removed, the problem is much harder, and the CDM's own risk estimate is a strong baseline. The ESA challenge found the same: a "latest risk" forecast was hard to beat [Uriot2020].
@@ -295,7 +324,7 @@ Values are PR-AUC for the fall target; Rate is the fall rate; \* marks the prima
 ## 9. Limitations
 
 - Only 20 to 28 high-risk events per horizon at −5 (67 at −6, 2d). All conclusions have wide uncertainty.
-- Development used only the ESA training set. The held-out test labels were used once, for the pre-registered check in Section 7.7. That test population was filtered by ESA and is not i.i.d. with training, and it has no 1d inputs. There is no validation on other CDM sources.
+- Development used only the ESA training set. The held-out test labels were used twice: once for the pre-registered check in Section 7.7, and once, exploratorily, for the single pre-selected candidate in Section 7.8. Any further use of them carries little evidential weight. That test population was filtered by ESA and is not i.i.d. with training, and it has no 1d inputs. There is no validation on other CDM sources.
 - The label is the last CDM's risk estimate, not a ground-truth collision outcome.
 - The label window (< 1 day) removes 28% of events, including some high-risk ones whose last CDM was earlier. The remaining events are not a random sample.
 - Only one model family (gradient-boosted trees) was evaluated in the primary protocol. Results from the logistic regression, random forest, Bayesian logistic and calibration scripts are produced on single 70/15/15 splits for the artifact and viewer only. They have too few test positives to support claims, and the paper makes none from them.
@@ -305,7 +334,7 @@ Values are PR-AUC for the fall target; Rate is the fall rate; \* marks the prima
 
 The standard "closest CDM at least *h* days before TCA" horizon construction, with a final-CDM label, feeds the label to the model for 36% to 58% of high-risk events on the ESA CDM dataset. It inflates 1-day PR-AUC by 0.16 to 0.25 for every method we tested. We release a leakage-free benchmark definition and a regression test that makes the leak impossible to reintroduce silently. Re-evaluated on that benchmark, a small-sample-aware evaluation finds no reliable improvement of gradient-boosted triage over the CDM's own risk estimate. It finds no independent signal outside risk proxies, and no escalation value in bootstrap uncertainty beyond the mean prediction. Standard improvements did not change this. We recommend that horizon-based studies on CDM data report the share of inputs that coincide with the label CDM, and evaluate with pooled out-of-fold metrics and corrected tests.
 
-On the ESA held-out test labels, current risk significantly beats gradient boosting at the −5 threshold. The one positive result is narrower: among elevated events, a history-aware model ranks future de-escalation well above chance, a lead found post hoc and confirmed on the held-out labels against a pre-registered rule.
+On the ESA held-out test labels, current risk significantly beats gradient boosting at the −5 threshold. The one positive result is narrower: among elevated events, a history-aware model ranks future de-escalation well above chance, a lead found post hoc and confirmed on the held-out labels against a pre-registered rule. Of seven further pre-registered methods, none reliably beats current risk. A rank blend of current risk with a GB score is the only learned option that never significantly loses to it (Section 7.8), and we offer it only as a directional recommendation.
 
 Future work that could change these conclusions includes evaluation on additional CDM sources, sequence models of the full CDM history [Pinto2020; Acciarini2021], and regression of final risk (the ESA task) rather than classification at a threshold.
 
