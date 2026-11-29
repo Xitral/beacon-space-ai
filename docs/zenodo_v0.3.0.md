@@ -49,7 +49,8 @@ CDM. The reported 1-day PR-AUC of 0.81 in earlier versions is withdrawn.
 - Gradient boosting is not significantly better than ranking by the CDM's own
   risk estimate.
 - On the held-out test labels, current risk is significantly better at the -5
-  threshold (2-day PR-AUC 0.55 vs 0.31).
+  threshold (2-day PR-AUC 0.55 vs 0.31). At ESA's -6 threshold GB is
+  directionally ahead, so neither method wins reliably.
 - Without risk proxies, the models are near random.
 - Bootstrap uncertainty adds nothing over the mean prediction for escalation.
 - The one confirmed positive result is narrow: among elevated events, a
