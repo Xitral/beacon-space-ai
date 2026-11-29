@@ -70,6 +70,7 @@ viewer/data/*.json
 !results/nt_*.csv
 !results/leakage_audit.csv
 !results/leakage_impact.csv
+!results/confirm_test_*.csv
 
 # Paper build files
 paper/*.aux
@@ -83,3 +84,4 @@ paper/*.out
 paper/*.run.xml
 paper/*.synctex.gz
 paper/*.toc
+dist/

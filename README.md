@@ -56,6 +56,11 @@ On the leakage-safe task (20 to 28 high-risk events per horizon, 10 x 5 repeated
 - Bootstrap-ensemble uncertainty does not beat ensemble-mean or current-risk escalation.
 - CDM-history features, a pooled-horizon model, and class weighting with tuning did not improve results.
 
+On the ESA held-out test labels (Zenodo 10.5281/zenodo.4463683, evaluated once under the pre-registered `docs/protocol_confirm_test.md`, `src/confirm_test.py`):
+
+- Current risk significantly beats gradient boosting at the -5 threshold. The 2d PR-AUC is 0.55 vs 0.31 (paired-bootstrap CI of the difference [-0.39, -0.09]). At ESA's own -6 threshold, GB is directionally ahead at every horizon, but only the earliest-CDM gap excludes zero, and that one is uncorrected. The ranking depends on the threshold, and neither method wins reliably.
+- The one confirmed positive result is narrow. Among elevated events (current risk at least -7), a CDM-history model ranks future de-escalation well above chance: 2d PR-AUC 0.74 against a 0.49 base rate, and +0.28 [0.21, 0.35] over current risk. Within that subgroup, current risk is itself below chance, so this is not a win over a strong baseline.
+
 See `paper/main.md` for the full analysis, including every variant tried.
 
 ## Reproducibility

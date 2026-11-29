@@ -16,6 +16,8 @@ All notable project changes are documented here.
 - `src/cv_posthoc.py`: post-hoc pooled-horizon model with scikit-learn's automatic early stopping disabled.
 - `src/cv_figures.py` and CV figures.
 - `src/legacy_protocol.py` (exact rebuild of the leaky construction plus a leak audit), the same CV run on it, and `src/leakage_impact.py` to measure the inflation.
+- `src/confirm_test.py` and the pre-registered `docs/protocol_confirm_test.md`: a single evaluation on the ESA held-out test labels (Zenodo release). On held-out data, current risk beats GB at -5. The post-hoc de-escalation lead from the new-targets analysis is confirmed, narrowly.
+- `tools/make_arxiv_bundle.sh`: builds and test-compiles the arXiv source tarball.
 - `tools/md_to_tex.py` to regenerate `paper/main.tex` from `paper/main.md`.
 - An ensemble-mean escalation policy in `repeated_splits.py`.
 
